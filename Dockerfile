@@ -32,7 +32,8 @@ COPY --from=builder /install /usr/local
 COPY app/ ./app/
 
 # Non-root user for security
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser && \
+    chown -R appuser:appgroup /app
 USER appuser
 
 EXPOSE 8000
