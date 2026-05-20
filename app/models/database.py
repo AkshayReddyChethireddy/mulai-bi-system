@@ -36,7 +36,14 @@ if db_url.startswith("sqlite"):
     )
 else:
     try:
-        logger.info("Connecting to PostgreSQL at %s:%s...", settings.postgres_host, settings.postgres_port)
+        from urllib.parse import urlparse
+        try:
+            parsed = urlparse(db_url)
+            host_info = parsed.netloc.split("@")[-1] if "@" in parsed.netloc else parsed.netloc
+        except Exception:
+            host_info = f"{settings.postgres_host}:{settings.postgres_port}"
+            
+        logger.info("Connecting to PostgreSQL at %s...", host_info)
         # Try creating PostgreSQL engine
         engine = create_engine(
             db_url,

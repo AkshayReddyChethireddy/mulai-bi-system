@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     postgres_db: str = Field(default="mulai_db", alias="POSTGRES_DB")
     postgres_host: str = Field(default="db", alias="POSTGRES_HOST")
     postgres_port: int = Field(default=5432, alias="POSTGRES_PORT")
+    database_url_env: str = Field(default="", alias="DATABASE_URL")
 
     # Security
     api_key: str = Field(default="change-me-in-production", alias="API_KEY")
@@ -56,6 +57,11 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[misc]
     @property
     def database_url(self) -> str:
+        if self.database_url_env:
+            url = self.database_url_env
+            if url.startswith("postgres://"):
+                url = url.replace("postgres://", "postgresql://", 1)
+            return url
         return (
             f"postgresql://{self.postgres_user}:{self.postgres_password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
