@@ -47,6 +47,7 @@ def test_health(client: TestClient) -> None:
 
 
 def test_ingest_text_file(client: TestClient) -> None:
+    import time
     file_bytes = MOCK_SALES_REPORT.encode("utf-8")
     response = client.post(
         "/api/v1/ingest",
@@ -58,19 +59,25 @@ def test_ingest_text_file(client: TestClient) -> None:
     body = response.json()
 
     assert body["report_id"], "report_id should be non-empty"
-    assert body["status"] in ("completed", "failed")
+    assert body["status"] == "accepted"
 
-    if body["status"] == "completed":
-        assert body["extracted_report"] is not None
-        items = body["extracted_report"]["line_items"]
-        assert len(items) >= 1, "At least one line item expected"
+    report_id = body["report_id"]
 
-        # Verify the LLM extracted the grand total
-        assert body["extracted_report"]["total_revenue"] == pytest.approx(469.0, rel=0.01)
+    # Poll history endpoint for run completion (up to 15 seconds)
+    status = "pending"
+    detail = {}
+    for _ in range(15):
+        hist_res = client.get(f"/api/v1/history/{report_id}", headers=HEADERS)
+        if hist_res.status_code == 200:
+            detail = hist_res.json()
+            status = detail["status"]
+            if status in ("success", "failed"):
+                break
+        time.sleep(1.0)
 
-        # Verify analytics block is present
-        assert body["analytics"] is not None
-        assert body["analytics"]["revenue_trend"] in ("up", "down", "flat")
+    assert status == "success", f"Pipeline failed or timed out. Detail: {detail}"
+    assert len(detail["sales_records"]) >= 1, "At least one line item expected"
+    assert detail["analyst_summary"] is not None
 
 
 def test_ingest_missing_api_key(client: TestClient) -> None:
@@ -89,7 +96,7 @@ def test_ingest_invalid_api_key(client: TestClient) -> None:
         headers={"X-API-Key": "wrong-key"},
         files={"file": ("test.txt", io.BytesIO(file_bytes), "text/plain")},
     )
-    assert response.status_code == 403
+    assert response.status_code == 401
 
 
 def test_ingest_unsupported_file_type(client: TestClient) -> None:
@@ -99,3 +106,29 @@ def test_ingest_unsupported_file_type(client: TestClient) -> None:
         files={"file": ("data.csv", io.BytesIO(b"a,b\n1,2"), "text/csv")},
     )
     assert response.status_code == 400
+
+
+def test_login_and_cookie_session(client: TestClient) -> None:
+    # 1. Login with correct passcode
+    res = client.post("/api/v1/auth/login", json={"api_key": API_KEY})
+    assert res.status_code == 200
+
+    # 2. Query stats using cookie auth (no header)
+    stats_res = client.get("/api/v1/stats")
+    assert stats_res.status_code == 200
+    body = stats_res.json()
+    assert "total_revenue" in body
+    assert "total_reports" in body
+
+    # 3. Query history list
+    hist_res = client.get("/api/v1/history")
+    assert hist_res.status_code == 200
+    assert isinstance(hist_res.json(), list)
+
+    # 4. Logout
+    logout_res = client.post("/api/v1/auth/logout")
+    assert logout_res.status_code == 200
+
+    # 5. Verify access is now unauthorized
+    after_res = client.get("/api/v1/stats")
+    assert after_res.status_code == 401

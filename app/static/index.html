@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mulai BI — Multi-Agent Business Intelligence Dashboard</title>
+    <!-- Outfit Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow-spot-1"></div>
+    <div class="glow-spot-2"></div>
+
+    <!-- Login Overlay Modal -->
+    <div id="login-modal" class="modal-overlay">
+        <div class="modal-card glass">
+            <div class="brand-header">
+                <div class="logo-icon"><i class="fa-solid fa-brain-circuit"></i></div>
+                <h1>MULAI BI</h1>
+                <p>Multi-Agent Business Intelligence System</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="passcode"><i class="fa-solid fa-lock"></i> Master Access Key</label>
+                    <input type="password" id="passcode" placeholder="Enter X-API-Key..." required autocomplete="current-password">
+                </div>
+                <div id="login-error" class="error-msg hide"></div>
+                <button type="submit" class="btn-primary">Authenticate <i class="fa-solid fa-right-to-bracket"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Container -->
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header glass">
+            <div class="brand">
+                <i class="fa-solid fa-brain-circuit brand-logo"></i>
+                <div>
+                    <h1>Mulai BI</h1>
+                    <p class="subtitle">Autonomous Multi-Agent Insights</p>
+                </div>
+            </div>
+
+            <!-- Health & Connection State -->
+            <div class="header-controls">
+                <div id="health-indicator" class="status-indicator">
+                    <span class="pulse-dot red"></span>
+                    <span class="status-text">Connecting...</span>
+                </div>
+                <button id="logout-btn" class="btn-secondary" title="Logout"><i class="fa-solid fa-sign-out-alt"></i></button>
+            </div>
+        </header>
+
+        <!-- Stats Overview Cards -->
+        <section class="stats-grid">
+            <div class="stat-card glass">
+                <div class="stat-icon purple"><i class="fa-solid fa-sack-dollar"></i></div>
+                <div class="stat-details">
+                    <h3>Processed Revenue</h3>
+                    <p id="stat-revenue">$0.00</p>
+                </div>
+            </div>
+            <div class="stat-card glass">
+                <div class="stat-icon cyan"><i class="fa-solid fa-file-invoice"></i></div>
+                <div class="stat-details">
+                    <h3>Reports Ingested</h3>
+                    <p id="stat-reports">0</p>
+                </div>
+            </div>
+            <div class="stat-card glass">
+                <div class="stat-icon blue"><i class="fa-solid fa-database"></i></div>
+                <div class="stat-details">
+                    <h3>Sales Rows Persisted</h3>
+                    <p id="stat-items">0</p>
+                </div>
+            </div>
+            <div class="stat-card glass">
+                <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+                <div class="stat-details">
+                    <h3>Ingestion Success Rate</h3>
+                    <p id="stat-rate">0.0%</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area -->
+        <main class="dashboard-main">
+            <!-- Sidebar: Upload Zone & History -->
+            <aside class="dashboard-sidebar">
+                <!-- File Upload Box -->
+                <div class="upload-section glass">
+                    <h2><i class="fa-solid fa-cloud-arrow-up"></i> Ingest New Report</h2>
+                    <p class="section-desc">Supports invoices, daily logs, and screenshot receipts (.txt, .pdf, images)</p>
+                    
+                    <div id="dropzone" class="dropzone">
+                        <i class="fa-solid fa-file-invoice-dollar drop-icon"></i>
+                        <p>Drag & Drop your file here or <span class="browse-link">browse</span></p>
+                        <input type="file" id="file-input" class="hide" accept=".txt,.pdf,.png,.jpg,.jpeg,.webp,.gif">
+                    </div>
+                    <div id="selected-file" class="file-info-bar hide">
+                        <i class="fa-solid fa-file-alt"></i>
+                        <span id="file-name">filename.pdf</span>
+                        <button id="clear-file-btn" class="clear-btn"><i class="fa-solid fa-times"></i></button>
+                    </div>
+                    <button id="ingest-btn" class="btn-primary w-full disabled" disabled>Execute Multi-Agent Ingestion</button>
+                </div>
+
+                <!-- Ingestion History List -->
+                <div class="history-section glass">
+                    <h2><i class="fa-solid fa-clock-rotate-left"></i> Run History</h2>
+                    <div id="history-list" class="history-list">
+                        <!-- History items populated dynamically -->
+                        <div class="history-loading"><i class="fa-solid fa-spinner fa-spin"></i> Loading logs...</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Panel: Ingestion Progression & Details -->
+            <section class="dashboard-panel">
+                <!-- Real-time Agent Streaming Progression -->
+                <div id="stream-panel" class="stream-panel glass hide">
+                    <div class="stream-header">
+                        <h2><i class="fa-solid fa-spinner fa-spin"></i> Multi-Agent Live Execution</h2>
+                        <span id="stream-status-badge" class="badge badge-pending">Running</span>
+                    </div>
+                    <div class="stream-stages">
+                        <div class="stage" id="stage-Ingestion">
+                            <div class="stage-dot"><i class="fa-solid fa-upload"></i></div>
+                            <span class="stage-name">Ingest</span>
+                        </div>
+                        <div class="stage" id="stage-Extractor">
+                            <div class="stage-dot"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                            <span class="stage-name">Extractor</span>
+                        </div>
+                        <div class="stage" id="stage-Analyst">
+                            <div class="stage-dot"><i class="fa-solid fa-chart-line"></i></div>
+                            <span class="stage-name">Analyst</span>
+                        </div>
+                        <div class="stage" id="stage-DatabaseAgent">
+                            <div class="stage-dot"><i class="fa-solid fa-server"></i></div>
+                            <span class="stage-name">Persistence</span>
+                        </div>
+                    </div>
+                    <div class="stream-logs" id="stream-logs-box">
+                        <!-- Streaming events populate here -->
+                    </div>
+                </div>
+
+                <!-- Detailed View Container -->
+                <div id="detail-panel" class="detail-panel glass">
+                    <!-- Tab Headers -->
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-tab="analyst-tab"><i class="fa-solid fa-wand-magic-sparkles"></i> Analyst Insight</button>
+                        <button class="tab-btn" data-tab="items-tab"><i class="fa-solid fa-table-list"></i> Extracted Items</button>
+                        <button class="tab-btn" data-tab="raw-tab"><i class="fa-solid fa-align-left"></i> Raw Ingested Text</button>
+                    </div>
+
+                    <!-- Tab Contents -->
+                    <div class="tab-content active" id="analyst-tab">
+                        <div class="empty-state">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <p>Upload a file or select a run from history to view agent analysis.</p>
+                        </div>
+                        <div class="data-view hide">
+                            <div class="analyst-meta">
+                                <div>
+                                    <h2 id="report-title">Store Sales Report Summary</h2>
+                                    <p class="run-time" id="report-meta-time">Processed at: YYYY-MM-DD</p>
+                                </div>
+                                <span class="trend-badge" id="report-trend"><i class="fa-solid fa-arrow-trend-up"></i> UP</span>
+                            </div>
+                            
+                            <div class="summary-card">
+                                <h3>Executive Narrative</h3>
+                                <p id="report-summary-text">Loading...</p>
+                            </div>
+
+                            <div class="analyst-alerts">
+                                <div class="alert-box warning">
+                                    <h4><i class="fa-solid fa-circle-exclamation"></i> Financial & Data Anomalies</h4>
+                                    <ul id="report-anomalies-list">
+                                        <!-- Anomalies populating here -->
+                                    </ul>
+                                </div>
+                                <div class="alert-box info">
+                                    <h4><i class="fa-solid fa-triangle-exclamation"></i> Operations & Inventory Warnings</h4>
+                                    <ul id="report-warnings-list">
+                                        <!-- Warnings populating here -->
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="items-tab">
+                        <div class="empty-state">
+                            <i class="fa-solid fa-table"></i>
+                            <p>No sales records loaded.</p>
+                        </div>
+                        <div class="data-view hide">
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Transaction Date</th>
+                                            <th>Item Name</th>
+                                            <th>Quantity</th>
+                                            <th>Unit Price</th>
+                                            <th>Total Cash</th>
+                                            <th>Currency</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="items-table-body">
+                                        <!-- Populate dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="raw-tab">
+                        <div class="empty-state">
+                            <i class="fa-solid fa-code"></i>
+                            <p>No document text loaded.</p>
+                        </div>
+                        <div class="data-view hide">
+                            <pre class="raw-text-viewer" id="raw-text-box"></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="/static/app.js"></script>
+</body>
+</html>

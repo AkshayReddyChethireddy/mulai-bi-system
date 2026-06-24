@@ -106,3 +106,56 @@ class IngestResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str = "ok"
     timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+
+# ── Dashboard and History Extension Schemas ───────────────────────────────────
+
+class LoginRequest(BaseModel):
+    api_key: str
+
+
+class SalesRecordSchema(BaseModel):
+    id: int
+    report_id: str
+    transaction_date: Optional[str] = None
+    item_name: str
+    quantity: Optional[int] = None
+    unit_price: Optional[float] = None
+    total_cash: Optional[float] = None
+    currency: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class IngestionRunSummary(BaseModel):
+    report_id: str
+    filename: Optional[str] = None
+    status: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class IngestionRunDetail(BaseModel):
+    report_id: str
+    filename: Optional[str] = None
+    raw_text: Optional[str] = None
+    status: str
+    error_message: Optional[str] = None
+    analyst_summary: Optional[str] = None
+    created_at: datetime
+    sales_records: list[SalesRecordSchema] = Field(default_factory=list)
+
+    class Config:
+        from_attributes = True
+
+
+class DashboardStatsResponse(BaseModel):
+    total_revenue: float
+    total_reports: int
+    total_sales_items: int
+    success_rate: float
+    status: str = "ok"

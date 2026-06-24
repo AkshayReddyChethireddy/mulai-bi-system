@@ -7,6 +7,8 @@ import sys
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from app.api.v1.routes import router
 from app.config import get_settings
@@ -46,6 +48,15 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+# Serve dashboard static assets
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+
+@app.get("/")
+async def serve_dashboard() -> FileResponse:
+    """Serve the single page application dashboard index.html."""
+    return FileResponse("app/static/index.html")
 
 
 # ── Startup / shutdown ────────────────────────────────────────────────────────
